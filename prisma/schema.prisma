@@ -1,0 +1,53 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Event {
+  id        String   @id @default(uuid())
+  name      String
+  rounds    Round[]
+  tokens    Token[]
+  createdAt DateTime @default(now())
+}
+
+model Round {
+  id         String   @id @default(uuid())
+  eventId    String
+  event      Event    @relation(fields: [eventId], references: [id])
+  title      String
+  status     String   @default("draft") // draft, open, closed
+  orderIndex Int
+  votes      Vote[]
+  createdAt  DateTime @default(now())
+}
+
+model Token {
+  id        String   @id // Unique random string
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id])
+  status    String   @default("active") // active, disabled
+  metadata  Json?
+  votes     Vote[]
+  createdAt DateTime @default(now())
+}
+
+model Vote {
+  id        String   @id @default(uuid())
+  roundId   String
+  round     Round    @relation(fields: [roundId], references: [id])
+  tokenId   String
+  token     Token    @relation(fields: [tokenId], references: [id])
+  choice    String // yes, no
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([roundId, tokenId]) // Anti-double voting
+}
